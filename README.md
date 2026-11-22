@@ -24,6 +24,8 @@ npm run dev
 
 Open [localhost:4173](http://localhost:4173).
 
+The Korean homepage (`/ko/`) has its own design in `site/ko/`. The build and preview use the English pages and the translations in `locales/` to generate the other Korean pages and the full Italian (`/it/`) and French (`/fr/`) versions. When editing the English copy, update the matching translation keys. The generated site includes language links and a multilingual sitemap.
+
 ```sh
 npm run check
 npm run build

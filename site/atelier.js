@@ -2,7 +2,7 @@
 const themeButton = document.querySelector('.theme-toggle');
 const setTheme = () => {
   const dark = document.documentElement.dataset.theme === 'dark';
-  themeButton?.setAttribute('aria-label', `Switch to ${dark ? 'light' : 'dark'} mode`);
+  themeButton?.setAttribute('aria-label', portfolioCopy(dark ? 'Switch to light mode' : 'Switch to dark mode'));
   themeButton?.setAttribute('aria-pressed', String(dark));
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#171916' : '#eeeee6');
 };
@@ -18,6 +18,7 @@ if (lineGroup) {
   const ns = 'http://www.w3.org/2000/svg';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const focusButton = document.querySelector('#shape-toggle');
+  const focusLabel = focusButton.firstChild;
   const pauseButton = document.querySelector('#motion-toggle');
   const caption = document.querySelector('#shape-caption');
   const sculpture = document.querySelector('.sculpture');
@@ -32,7 +33,8 @@ if (lineGroup) {
   const updateMotionControl = () => {
     pauseButton.disabled = reduced.matches;
     pauseButton.setAttribute('aria-pressed', String(paused || reduced.matches));
-    pauseButton.setAttribute('aria-label', reduced.matches ? 'Animation off: reduced motion preference' : paused ? 'Resume animation' : 'Pause animation');
+    const label = reduced.matches ? 'Animation off: reduced motion preference' : paused ? 'Resume animation' : 'Pause animation';
+    pauseButton.setAttribute('aria-label', portfolioCopy(label));
     pauseButton.textContent = paused || reduced.matches ? '▷' : 'Ⅱ';
   };
   function draw() {
@@ -71,8 +73,8 @@ if (lineGroup) {
   focusButton.addEventListener('click', () => {
     focused=!focused;
     focusButton.setAttribute('aria-pressed', String(focused));
-    focusButton.innerHTML = focused ? 'Let curiosity wander <span aria-hidden="true">↗</span>' : 'Bring it into focus <span aria-hidden="true">↗</span>';
-    caption.textContent = focused ? 'A little structure. A clearer direction.' : 'A little curiosity changes the shape of things.';
+    focusLabel.data = portfolioCopy(focused ? 'Let curiosity wander' : 'Bring it into focus') + ' ';
+    caption.textContent = portfolioCopy(focused ? 'A little structure. A clearer direction.' : 'A little curiosity changes the shape of things.');
     if (reduced.matches) { amount=focused?1:0; draw(); } else start();
   });
   pauseButton.addEventListener('click',()=>{paused=!paused;updateMotionControl();if(!paused)start();});

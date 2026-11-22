@@ -8,7 +8,7 @@ for(const section of sections){
  const mask=document.createElement('canvas'),ctx=mask.getContext('2d',{willReadFrequently:true});
  const nameLabel=section.querySelector('.layer-name'),percentLabel=section.querySelector('.wear-percent'),reveal=section.querySelector('.reveal'),announcement=section.querySelector('.announcement');
  let current=0,finished=false,last=null,pending=null,frame=0,dirty=0,scale=1,lastW=0,lastH=0,coverage=0;
- function label(){const next=Math.min(current+1,9);stage.dataset.current=String(current);stage.dataset.next=String(next);stage.dataset.worn=String(coverage);nameLabel.textContent=current===9?'10 Lumen · final layer':`${String(current+1).padStart(2,'0')} ${names[current]} → ${String(next+1).padStart(2,'0')} ${names[next]}`;percentLabel.textContent=`${coverage}% worn`;reveal.disabled=current===9;reveal.textContent=current===9?'All layers revealed':finished?'Reveal next layer ↓':'Reveal this layer ↓';}
+ function label(){const next=Math.min(current+1,9);stage.dataset.current=String(current);stage.dataset.next=String(next);stage.dataset.worn=String(coverage);nameLabel.textContent=current===9?portfolioCopy('10 Lumen · final layer'):`${String(current+1).padStart(2,'0')} ${names[current]} → ${String(next+1).padStart(2,'0')} ${names[next]}`;percentLabel.textContent=portfolioCopy('{percent}% worn', {percent: coverage});reveal.disabled=current===9;reveal.textContent=portfolioCopy(current===9?'All layers revealed':finished?'Reveal next layer ↓':'Reveal this layer ↓');}
  function paintMask(){if(!hasMask)return;const url=`url("${mask.toDataURL('image/png')}")`;surface.style.maskImage=url;surface.style.webkitMaskImage=url;}
  function resize(){
   if(!ctx)return;
@@ -21,9 +21,9 @@ for(const section of sections){
  }
  function clearMask(){ctx.globalCompositeOperation='source-over';ctx.fillStyle='#fff';ctx.fillRect(0,0,mask.width,mask.height);coverage=0;paintMask();}
  function setLayers(){under.className=`face under skin-${Math.min(current+1,9)}`;surface.className=`face surface skin-${current}`;surface.hidden=current===9;surface.style.opacity='1';finished=current===9;resize();clearMask();if(current===9)coverage=100;label();}
- function finish(){if(finished)return;finished=true;coverage=100;surface.hidden=true;label();announcement.textContent=`${names[Math.min(current+1,9)]} revealed in ${section.getAttribute('aria-label')}.`;}
+ function finish(){if(finished)return;finished=true;coverage=100;surface.hidden=true;label();announcement.textContent=portfolioCopy('{style} revealed in {section}.', {style: names[Math.min(current+1,9)], section: section.getAttribute('aria-label')});}
  function advance(){if(!finished||current>=9)return;current++;setLayers();}
- function reset(){current=0;finished=false;last=null;pending=null;if(frame)cancelAnimationFrame(frame);frame=0;setLayers();announcement.textContent='Surface restored to Raw.';}
+ function reset(){current=0;finished=false;last=null;pending=null;if(frame)cancelAnimationFrame(frame);frame=0;setLayers();announcement.textContent=portfolioCopy('Surface restored to Raw.');}
  function estimate(){const data=ctx.getImageData(0,0,mask.width,mask.height).data;let total=0,count=0;for(let i=3;i<data.length;i+=64){total+=255-data[i];count++}coverage=Math.min(99,Math.round(total/(count*255)*100));label();if(coverage>=88)finish();}
  function dab(x,y,r){
   const g=ctx.createRadialGradient(x,y,r*.12,x,y,r);g.addColorStop(0,'rgba(0,0,0,.24)');g.addColorStop(.55,'rgba(0,0,0,.16)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
@@ -43,7 +43,7 @@ for(const section of sections){
  reveal.addEventListener('click',()=>{if(finished)advance();if(current<9)finish()});
  section.querySelector('.reset').addEventListener('click',reset);
  if(ctx){setLayers();let width=stage.clientWidth;new ResizeObserver(()=>{if(stage.clientWidth!==width){width=stage.clientWidth;resize()}}).observe(stage);document.fonts.ready.then(()=>resize());}
- else{under.className='face under skin-1';surface.hidden=true;reveal.disabled=true;nameLabel.textContent='02 Index';percentLabel.textContent='Interactive surface unavailable';}
+ else{under.className='face under skin-1';surface.hidden=true;reveal.disabled=true;nameLabel.textContent='02 Index';percentLabel.textContent=portfolioCopy('Interactive surface unavailable');}
  controllers.push({reset});
 }
 document.getElementById('reset-all').addEventListener('click',()=>controllers.forEach(c=>c.reset()));
