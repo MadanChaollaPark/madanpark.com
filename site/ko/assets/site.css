@@ -253,7 +253,8 @@ details[open] .index-icon::after { display: none; }
 .contact { background: var(--accent); }
 .contact-inner { padding-top: clamp(3rem, 6.8vw, 6.2rem); }
 .contact h2 { margin-block: .75rem 1.15rem; }
-.contact-intro > p:last-of-type { max-width: 31rem; color: #383d26; }
+.contact-intro > p:not(.contact-label) { max-width: 31rem; color: #383d26; }
+.contact-intro .form-note { margin-top: .75rem; font-size: .875rem; }
 .contact-links { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.45rem; }
 .contact-link:hover { color: var(--accent); background: var(--ink); }
 .footer-end {
@@ -290,6 +291,11 @@ details[open] .index-icon::after { display: none; }
   .index-kind { grid-row: 2; line-height: 1.15; }
   .index-icon { grid-column: 2; grid-row: 1 / span 2; }
   .about { row-gap: .8rem; }
+}
+
+@media (max-width: 360px) {
+  .languages a { min-width: 2.25rem; }
+  .hero-title { font-size: 15.45vw; }
 }
 
 @media (prefers-reduced-motion: reduce) {

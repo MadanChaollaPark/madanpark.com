@@ -20,6 +20,8 @@ class Page(HTMLParser):
         self.title = False
         self.description = False
         self.canonical = ""
+        self.meta = {}
+        self.id_references = set()
         self.lang = ""
         self.alternates = {}
         self.language_links = {}
@@ -27,6 +29,8 @@ class Page(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         attributes = dict(attrs)
+        for attr in ("aria-labelledby", "aria-describedby", "aria-controls"):
+            self.id_references.update(attributes.get(attr, "").split())
         if "id" in attributes:
             identifier = attributes["id"]
             assert identifier not in self.ids, f"Duplicate ID {identifier}"
@@ -37,8 +41,12 @@ class Page(HTMLParser):
             self.title = True
         elif tag == "h1":
             self.h1 += 1
-        elif tag == "meta" and attributes.get("name") == "description":
-            self.description = bool(attributes.get("content"))
+        elif tag == "meta":
+            key = attributes.get("property") or attributes.get("name")
+            if key:
+                self.meta[key] = attributes.get("content", "")
+            if key == "description":
+                self.description = bool(self.meta[key])
         elif tag == "link" and attributes.get("rel") == "canonical":
             self.canonical = attributes.get("href", "")
         elif tag == "link" and attributes.get("rel") == "alternate":
@@ -82,6 +90,8 @@ def verify_site(root):
     local_links = 0
     for path, page in pages.items():
         assert page.h1 == 1 and page.title and page.description, f"{path}: missing title, description, or one h1"
+        missing_ids = page.id_references - page.ids
+        assert not missing_ids, f"{path}: missing accessibility targets {missing_ids}"
         for href in page.links:
             url = urlsplit(href)
             if url.scheme or url.netloc:
@@ -142,11 +152,36 @@ def verify_site(root):
             entry.get("hreflang"): entry.get("href") for entry in item.findall(f"{{{XHTML_NS}}}link")
         }
         assert alternate_entries == routes[route].alternates, f"{route}: mismatched sitemap alternates"
+    assert listed_routes == {
+        route for route, page in routes.items() if "noindex" not in page.meta.get("robots", "")
+    }, "Sitemap must include exactly the indexable pages"
+    for route in listed_routes:
+        page = routes[route]
+        assert page.meta["og:url"] == page.canonical, f"{route}: mismatched sharing URL"
+        assert page.meta["og:locale"] == LANGUAGES[page.lang][2], f"{route}: mismatched sharing locale"
+        image = page.meta["og:image"]
+        assert image.startswith(ORIGIN + "/") and (root / image.removeprefix(ORIGIN + "/")).is_file(), image
+
     original_sitemap = ET.parse(SOURCE / "sitemap.xml")
     assert listed_routes == {
         localized_route(urlsplit(item.text).path, code)
         for item in original_sitemap.iter(f"{{{SITEMAP_NS}}}loc") for code in LANGUAGES
     }
+
+    contact_forms = set()
+    for code in LANGUAGES:
+        home = routes[localized_route("/", code)]
+        assert {"main", "work", "opengo", "about", "contact"} <= home.ids
+        assert home.meta.get("og:image:alt") and "/locale.js" in home.links
+        assert "https://github.com/MadanChaollaPark/opengo" in home.links
+        extension = routes[localized_route("/work/gptandme/", code)]
+        assert "https://chromewebstore.google.com/detail/jkejkpkndbbkfjpbjecbaldjgnhjiilf" in extension.links
+        for page in (home, routes[localized_route("/work/itcck/", code)]):
+            forms = [href for href in page.links if href.startswith("https://docs.google.com/forms/")]
+            assert len(forms) == 1 and forms[0].endswith("/viewform"), f"{page.canonical}: contact form"
+            assert localized_route("/privacy/", code) in page.links, f"{page.canonical}: privacy link"
+            contact_forms.update(forms)
+    assert len(contact_forms) == 1, "Contact links point to different forms"
 
     manifest = json.loads((root / "site.webmanifest").read_text())
     for icon in manifest["icons"]:
