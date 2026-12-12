@@ -12,7 +12,7 @@ try {
   await cleanBuildOutputDir(root);
   await writeAssets({root, sourceDirectory: staging});
   await writeWorkerConfig({root, config: config.worker});
-  await writeRootConfig(root, config.settings, { isPreview: false });
+  await writeRootConfig({root, settings: config.settings, buildContext: { isPreview: false }});
   const output = await readBuildOutput(root);
   console.log(`Built ${output.workers.default.config.name}: static assets only.`);
 } finally {

@@ -22,13 +22,20 @@ if (lineGroup) {
   const pauseButton = document.querySelector('#motion-toggle');
   const caption = document.querySelector('#shape-caption');
   const sculpture = document.querySelector('.sculpture');
+  // Only rotation, tilt and focus vary between frames.
+  const samples = Array.from({length: 101}, (_, j) => {
+    const u = j / 100 * Math.PI * 2;
+    return {u, cosU: Math.cos(u), sinU: Math.sin(u), wave: 26*Math.sin(3*u)};
+  });
   const paths = Array.from({length: 52}, (_, i) => {
     const path = lineGroup.children[i] || document.createElementNS(ns, 'path');
     path.style.opacity = String(.25 + .55 * (i / 52));
     if (!path.parentNode) lineGroup.append(path);
-    return path;
+    const v = i / 52 * Math.PI * 2;
+    const ripples = samples.map(({u}) => 20*Math.sin(3*u + v) + 12*Math.sin(2*v + u));
+    return {path, cosV: Math.cos(v), sinV: Math.sin(v), ripples};
   });
-  let focused = false, amount = 0, paused = false, visible = true;
+  let focused = false, amount = 0, paused = false, visible = false;
   let rotation = .4, frame = 0, last = 0, pointerX = 0, pointerY = 0;
   const updateMotionControl = () => {
     pauseButton.disabled = reduced.matches;
@@ -42,14 +49,13 @@ if (lineGroup) {
     const tilt = .93 + pointerY * .13;
     const cosA = Math.cos(angle), sinA = Math.sin(angle);
     const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
-    paths.forEach((path, i) => {
-      const v = i / paths.length * Math.PI * 2;
+    paths.forEach(({path, cosV, sinV, ripples}) => {
       let d = '';
-      for (let j = 0; j <= 100; j++) {
-        const u = j / 100 * Math.PI * 2;
-        const ripple = (1-amount) * (20*Math.sin(3*u + v) + 12*Math.sin(2*v + u));
-        const r = 150 + (58+ripple)*Math.cos(v);
-        const x = r*Math.cos(u), y = r*Math.sin(u), z = (58+ripple)*Math.sin(v) + (1-amount)*26*Math.sin(3*u);
+      for (let j = 0; j < samples.length; j++) {
+        const {cosU, sinU, wave} = samples[j];
+        const tube = 58 + (1-amount)*ripples[j];
+        const r = 150 + tube*cosV;
+        const x = r*cosU, y = r*sinU, z = tube*sinV + (1-amount)*wave;
         const xr = x*cosA-z*sinA, zr = x*sinA+z*cosA;
         const yr = y*cosT-zr*sinT, depth = y*sinT+zr*cosT;
         const perspective = 780 / (780-depth);
@@ -69,7 +75,11 @@ if (lineGroup) {
     }
     if ((!paused && !reduced.matches) || Math.abs(amount-(focused?1:0))>.002) frame=requestAnimationFrame(animate);
   }
-  function start() { if (!frame && visible && !document.hidden) { last=performance.now(); frame=requestAnimationFrame(animate); } }
+  function start() {
+    if (frame || !visible || document.hidden || reduced.matches) return;
+    last = performance.now();
+    frame = requestAnimationFrame(animate);
+  }
   focusButton.addEventListener('click', () => {
     focused=!focused;
     focusButton.setAttribute('aria-pressed', String(focused));
@@ -87,5 +97,6 @@ if (lineGroup) {
   new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(visible)start();else{cancelAnimationFrame(frame);frame=0;}},{threshold:0}).observe(sculpture);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)start();else{cancelAnimationFrame(frame);frame=0;}});
   reduced.addEventListener('change',()=>{updateMotionControl();if(reduced.matches){cancelAnimationFrame(frame);frame=0;amount=focused?1:0;draw();}else start();});
-  updateMotionControl();draw();start();
+  // The inline SVG is the initial frame. Wait for visibility before animating.
+  updateMotionControl();
 }

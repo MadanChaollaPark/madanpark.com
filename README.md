@@ -17,6 +17,8 @@ The current website source lives in **`site/`**. The current design was refreshe
 
 ## Run and verify
 
+Use Python 3 and Node.js 24.22.0 or newer in the 24.x line for development. CI uses Node.js 24.x.
+
 ```sh
 npm ci
 npm run dev
@@ -31,7 +33,7 @@ npm run check
 npm run build
 ```
 
-The check script validates the current `site/` tree. The older `scripts/check_links.py` remains for the historical root site. Building creates local static-asset output only; it does not deploy.
+The check script validates the generated pages in all four languages. The older `scripts/check_links.py` remains for the historical root site. Building writes static assets and configuration to `.cloudflare/output/v1/` without deploying. Use the repository's `./node_modules/.bin/cf` for this output. The older global 1.0 beta expects v0.
 
 ## Source map
 

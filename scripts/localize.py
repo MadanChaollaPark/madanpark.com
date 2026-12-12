@@ -87,9 +87,10 @@ def language_picker(route, language):
             f'lang="{code}" hreflang="{code}"{current}>{name}</a></li>'
         )
     name, label, _ = LANGUAGES[language]
+    short = language.upper()
     return (
-        f'<details class="language-picker"><summary aria-label="{label} · {name}">'
-        f'{language.upper()}</summary><ul>{"".join(links)}</ul></details>'
+        f'<details class="language-picker"><summary aria-label="{short} · {label} · {name}">'
+        f'{short}</summary><ul>{"".join(links)}</ul></details>'
     )
 
 
